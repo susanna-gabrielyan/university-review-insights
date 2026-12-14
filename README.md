@@ -49,7 +49,7 @@ This project uses a sample of:
 
 > **Big Data Set from RateMyProfessor.com for Professors' Teaching Evaluation**, Mendeley Data, Version 2.
 > https://data.mendeley.com/datasets/fvtfjyvw7d/2
-> Authors and DOI: *copy them from the "Cite this dataset" box on the Mendeley page.*
+> Citation: He, Jibo (2020), "Big Data Set from RateMyProfessor.com for Professors' Teaching Evaluation", Mendeley Data, V2, doi: 10.17632/fvtfjyvw7d.2
 
 Licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 Changes made: only the `RateMyProfessor_Sample data.csv` file (20,000 rows) is used; text and values were cleaned and invalid ratings, very short reviews and duplicates were removed. The original data is not endorsed by or affiliated with this project.
