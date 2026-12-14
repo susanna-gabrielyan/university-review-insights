@@ -50,3 +50,10 @@ def test_topic_sql_file_parses_as_mysql():
     assert len(queries) == 5
     for _, q in queries:
         sqlglot.parse_one(q, read="mysql")
+
+
+def test_analysis_sql_file_parses_as_mysql():
+    queries = read_queries("analysis.sql")
+    assert len(queries) == 11
+    for _, q in queries:
+        sqlglot.parse_one(q, read="mysql")

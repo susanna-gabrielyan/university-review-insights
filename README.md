@@ -13,16 +13,35 @@ A data science portfolio project: about 20,000 student reviews are cleaned, stor
 | 1 | Data + database (download, inspect, clean, MySQL schema and load) | done |
 | 2 | Sentiment analysis (Hugging Face) into `review_sentiment` | done |
 | 3 | Topic scoring (zero-shot) into `review_topics` | done |
-| 4 | SQL analysis: questions answered with queries | todo |
-| 5 | Polish: README, charts, tests | todo |
+| 4 | SQL analysis: 11 questions answered with queries (`sql/analysis.sql`) | done |
+| 5 | Charts and write-up | done |
 
-## Key results so far
+## Key findings
 
-Data: 19,774 cleaned reviews from 555 universities (2000–2018).
+Data: 19,774 cleaned reviews from 555 universities (2000–2018). Sentiment: 59% positive, 29% negative, 11% neutral.
 
-- **Sentiment:** 59% positive, 29% negative, 11% neutral. The labels agree with the students' own star ratings: positive reviews average 4.50 stars, neutral 3.32, negative 1.97.
-- **What reviews talk about** (topic score ≥ 0.7): teaching quality 66%, grading and exams 46%, helpfulness 43%, workload 27%, difficulty 23%, personality 18%, course content 11%.
-- **What students complain about:** reviews about difficulty (40% negative), workload (38%) and personality (37%) are the most negative. Reviews that mention helpfulness are almost never negative (2.7%).
+**1. Harder courses get far fewer positive reviews.** This is the strongest pattern in the data: 77% of reviews are positive when students rate a course easy (difficulty 1), but only 20% when they rate it hardest (difficulty 5). Average stars fall from 4.29 to 2.14.
+
+![Harder courses get far fewer positive reviews](images/difficulty_vs_sentiment.png)
+
+**2. Helpfulness is what students praise; difficulty and workload are what they complain about.** Helpfulness comes up in 68% of positive reviews but only 4% of negative ones.
+
+![Topics in negative vs positive reviews](images/topics_negative_vs_positive.png)
+
+**3. Single words carry a lot of signal.** Reviews that say "funny" are 86% positive; "boring" 35%; "rude" 8%.
+
+![Share of positive reviews by word](images/words_vs_sentiment.png)
+
+**4. Reviews became more opinionated over time.** Between 2002 and 2018 both the positive and the negative share grew, while neutral reviews became rarer. The average star rating stayed around 3.6 the whole time.
+
+![Sentiment by year](images/sentiment_by_year.png)
+
+**More results** (all in `sql/analysis.sql`):
+- **The model is checked against the stars:** positive reviews average 4.50 stars, neutral 3.32, negative 1.97. Only 1.2% of reviews have 5 stars but negative text, and reading them ("Man this guy is BORING…") shows the text is negative, so the star rating is the odd one out, not the model.
+- **Departments:** Literature, Film and Physical Education get the most positive reviews; Nursing, Economics, Physics and Computer Science the least (departments with 100+ reviews).
+- **Negative reviews are the longest** (227 characters on average); neutral ones are short (half are under 50 characters).
+
+To reproduce: `python -m src.run_analysis` (saves every answer as CSV in `reports/analysis/`), then `python -m src.make_charts` (saves the charts in `images/`).
 
 ## Dataset and attribution
 
@@ -49,8 +68,9 @@ Topics: teaching quality, workload, grading and exams, difficulty, helpfulness, 
 ## Project structure
 
 ```
-src/            Python scripts (inspect, clean, load, sentiment, topics, checks)
-sql/            schema.sql and the check queries for each day
+src/            Python scripts (inspect, clean, load, sentiment, topics, analysis, charts)
+sql/            schema.sql, check queries, and analysis.sql (the 11 questions)
+images/         charts used in this README
 data/raw/       the downloaded CSV (not committed)
 data/processed/ the cleaned CSV (not committed)
 notebooks/      exploration notebooks
@@ -77,6 +97,10 @@ python -m src.run_sentiment   # ~10 min on a laptop CPU
 python -m src.run_sanity_checks sentiment_checks.sql
 python -m src.run_topics      # slow: ~5 hours on a laptop CPU; safe to stop and re-run
 python -m src.run_sanity_checks topic_checks.sql
+
+# 3. Analysis and charts
+python -m src.run_analysis
+python -m src.make_charts
 
 python -m pytest              # optional: tests
 ```
