@@ -117,8 +117,8 @@ def chart_years():
     ax.set_xlim(df["review_year"].min() - 0.5, df["review_year"].max() + 2.5)
     ax.yaxis.grid(True, color=GRID)
     ax.set_ylabel("% of reviews", color=MUTED, fontsize=9.5)
-    style(ax, "Reviews became more opinionated over time",
-          "Neutral reviews faded: both positive and negative shares grew (years with 100+ reviews)")
+    style(ax, "Sentiment barely changed over the years",
+          "Share of positive and negative reviews per year (years with 100+ reviews)")
     save(fig, "sentiment_by_year.png")
 
 
