@@ -28,6 +28,7 @@ from src.config import CLEAN_FILE, RANDOM_SEED, REPORTS_DIR
 
 OUT_DIR = REPORTS_DIR / "rating"
 LABELS = ["negative", "neutral", "positive"]
+PLACEHOLDER = "no comments"     # the site shows this when a student wrote nothing
 N_BOOTSTRAP = 1000
 
 
@@ -38,8 +39,11 @@ def stars_to_label(stars: pd.Series) -> pd.Series:
 
 
 def prepare(df: pd.DataFrame) -> pd.DataFrame:
-    """Reviews that have a rating, with the label and the professor group."""
-    df = df.dropna(subset=["rating", "review_text"]).reset_index(drop=True)
+    """Reviews with a rating and real text, plus the label and the professor group."""
+    df = df.dropna(subset=["rating", "review_text"])
+    empty = df["review_text"].str.lower().str.strip(" .!") == PLACEHOLDER
+    print(f"Left out {empty.sum():,} reviews that only say 'No Comments'")
+    df = df[~empty].reset_index(drop=True)
     df["label"] = stars_to_label(df["rating"])
     # an unknown professor gets a group of their own
     own_name = pd.Series([f"unknown {i}" for i in df.index], index=df.index)
@@ -94,20 +98,36 @@ def score_labels(truth, predictions: dict) -> pd.DataFrame:
     return pd.DataFrame(rows).T.rename_axis("model")
 
 
-def lead_interval(truth, ours, theirs, groups) -> tuple:
-    """95% range for our accuracy lead, resampling whole professors.
+def lead_intervals(truth, ours, theirs, groups) -> pd.DataFrame:
+    """95% range for our lead in accuracy and macro F1, resampling whole professors.
 
-    If the range includes 0, the lead may just be noise.
+    If a range includes 0, that lead may just be noise.
     """
-    gain = (np.asarray(ours) == np.asarray(truth)).astype(int) \
-        - (np.asarray(theirs) == np.asarray(truth)).astype(int)
-    per_group = pd.Series(gain).groupby(np.asarray(groups)).agg(["sum", "size"]).to_numpy()
+    group_ids, _ = pd.factorize(np.asarray(groups))
+    n_groups = group_ids.max() + 1
+
+    def tables(predicted):
+        """One truth x prediction count table per professor."""
+        out = np.zeros((n_groups, len(LABELS), len(LABELS)))
+        rows = pd.Categorical(truth, LABELS).codes
+        np.add.at(out, (group_ids, rows, pd.Categorical(predicted, LABELS).codes), 1)
+        return out
+
+    def scores(table):
+        right = np.diag(table)
+        f1 = 2 * right / np.maximum(table.sum(axis=0) + table.sum(axis=1), 1)
+        return np.array([right.sum() / table.sum(), f1.mean()])
+
+    our_tables, their_tables = tables(ours), tables(theirs)
     rng = np.random.default_rng(RANDOM_SEED)
     leads = []
     for _ in range(N_BOOTSTRAP):
-        total, n = per_group[rng.integers(0, len(per_group), len(per_group))].sum(axis=0)
-        leads.append(total / n)
-    return tuple(np.percentile(leads, [2.5, 97.5]))
+        sample = rng.integers(0, n_groups, n_groups)
+        leads.append(scores(our_tables[sample].sum(axis=0))
+                     - scores(their_tables[sample].sum(axis=0)))
+    low, high = np.percentile(leads, [2.5, 97.5], axis=0)
+    return pd.DataFrame({"low": low, "high": high},
+                        index=pd.Index(["accuracy", "macro_f1"], name="our_lead_in"))
 
 
 def top_words(model: Pipeline, n: int = 15) -> pd.DataFrame:
@@ -121,7 +141,11 @@ def top_words(model: Pipeline, n: int = 15) -> pd.DataFrame:
 def hugging_face_labels(texts) -> list:
     """Same model as Day 2, run only on the held-out reviews."""
     from src.run_sentiment import classify, load_classifier
-    return [label for label, _ in classify(texts, load_classifier())]
+    # similar lengths together = less padding = faster; then back to the original order
+    texts = pd.Series(list(texts))
+    order = texts.str.len().sort_values(kind="stable").index
+    labels = [label for label, _ in classify(texts[order], load_classifier())]
+    return pd.Series(labels, index=order).sort_index().tolist()
 
 
 def main(argv=None) -> None:
@@ -147,9 +171,10 @@ def main(argv=None) -> None:
     print("\nNegative / neutral / positive:")
     print(scores.round(3).to_string())
     if "hugging_face" in predictions:
-        low, high = lead_interval(test["label"], predictions["our_model"],
-                                  predictions["hugging_face"], test["group"])
-        print(f"Our accuracy lead over Hugging Face: {low:+.3f} to {high:+.3f} (95% range)")
+        leads = lead_intervals(test["label"], predictions["our_model"],
+                               predictions["hugging_face"], test["group"])
+        print("\nOur lead over Hugging Face (95% range):")
+        print(leads.round(3).to_string())
 
     average = DummyRegressor(strategy="median").fit(X, train["rating"]).predict(X_test)
     stars = train_star_model(train).predict(X_test).clip(1, 5)
@@ -161,6 +186,8 @@ def main(argv=None) -> None:
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     scores.to_csv(OUT_DIR / "label_scores.csv")
+    if "hugging_face" in predictions:
+        leads.to_csv(OUT_DIR / "lead_over_hugging_face.csv")
     errors.to_csv(OUT_DIR / "star_errors.csv")
     top_words(classifier).to_csv(OUT_DIR / "top_words.csv", index=False)
     test.assign(predicted_stars=stars, **predictions).to_csv(

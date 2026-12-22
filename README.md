@@ -15,6 +15,7 @@ A data science portfolio project: about 20,000 student reviews are cleaned, stor
 | 3 | Topic scoring (zero-shot) into `review_topics` | done |
 | 4 | SQL analysis: 11 questions answered with queries (`sql/analysis.sql`) | done |
 | 5 | Charts and write-up | done |
+| 6 | Own model: predict the star rating from the text, compared with Hugging Face | done |
 
 ## Key findings
 
@@ -42,6 +43,25 @@ Data: 19,774 cleaned reviews from 555 universities (2000–2018). Sentiment: 59%
 - **Negative reviews are the longest** (227 characters on average); neutral ones are short (half are under 50 characters).
 
 To reproduce: `python -m src.run_analysis` (saves every answer as CSV in `reports/analysis/`), then `python -m src.make_charts` (saves the charts in `images/`).
+
+## Can review text predict the star rating?
+
+Yes, fairly well. A simple model trained on 15,057 of these reviews (TF-IDF word counts and logistic regression) was compared with the Hugging Face sentiment model on 3,762 reviews neither had seen. Stars were grouped as negative (below 2.5), neutral (2.5 to 3.5) and positive (above 3.5).
+
+| Model | Accuracy | Macro F1 | F1 negative | F1 neutral | F1 positive |
+|-------|----------|----------|-------------|------------|-------------|
+| Always "positive" | 59.6% | 0.25 | 0.00 | 0.00 | 0.75 |
+| Own model | 75.1% | **0.69** | 0.77 | **0.44** | 0.85 |
+| Hugging Face | **77.9%** | 0.63 | 0.77 | 0.22 | **0.89** |
+
+- **Neither model wins outright.** Hugging Face gets more reviews right overall (1 to 4 points more). The own model is better when all three classes count equally (macro F1, 0.04 to 0.08 higher). Both gaps are larger than chance would explain (95% ranges).
+- **The difference is the neutral reviews.** The own model finds 49% of them, Hugging Face only 15%. The price is that it also calls more positive reviews neutral.
+- **Predicting the exact stars:** a similar model (ridge regression) is off by 0.69 stars on average, against 1.20 when always guessing the median.
+- **Words that point to each group:** "worst", "horrible" and "avoid" (negative); "but", "sometimes" and "not bad" (neutral); "great", "awesome" and "amazing" (positive).
+
+How the comparison was kept fair: no professor appears in both the training and the test reviews, and settings were chosen using the training reviews only. The own model did have one advantage: it learned from this site's star ratings, while Hugging Face was trained on tweets and never saw a star. 954 reviews that only say "No Comments" were left out, because they contain no opinion to read.
+
+To reproduce: `python -m src.predict_rating` (about 3 minutes on a 4-core CPU; no MySQL needed).
 
 ## Dataset and attribution
 
@@ -102,6 +122,9 @@ python -m src.run_sanity_checks topic_checks.sql
 python -m src.run_analysis
 python -m src.make_charts
 
+# 4. Predict the star rating from the text (needs only the cleaned CSV)
+python -m src.predict_rating
+
 python -m pytest              # optional: tests
 ```
 
@@ -128,6 +151,7 @@ Indexes cover the common questions: reviews per university, university over time
 
 ## Limitations
 
+- 954 of the cleaned reviews only say "No Comments". They are left out of the star rating prediction, but are still counted in the Day 2–5 sentiment, topic and length results.
 - Reviews come from RateMyProfessors, a self-selected sample of students; they describe individual professors and may not represent a whole university.
 - Most universities have few reviews (median about 20), so university comparisons only include universities with at least 30 reviews, and small differences should not be over-read.
 - The topic model is small and fast but imperfect: it tends to over-tag "grading and exams", and very short reviews ("Good professor") often get no strong topic.

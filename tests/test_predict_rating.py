@@ -27,22 +27,23 @@ def test_no_professor_is_in_both_train_and_test():
     raw = make_reviews()
     raw.loc[:9, "professor"] = None
     raw.loc[10, "rating"] = None
+    raw.loc[11, "review_text"] = "No Comments"
     df = pr.prepare(raw)
     train, test = pr.split(df)
 
-    assert len(df) == len(raw) - 1                   # only the review without stars is dropped
+    assert len(df) == len(raw) - 2       # no stars, and no real text
     assert df["group"].notna().all()
     assert df.loc[:9, "group"].nunique() == 10       # unknown professors are not lumped together
     assert not set(train["group"]) & set(test["group"])
     assert len(train) + len(test) == len(df)
 
 
-def test_lead_interval():
-    truth = np.array(["positive"] * 100)
-    wrong = np.array(["negative"] * 100)
-    groups = np.arange(100) // 5
-    assert pr.lead_interval(truth, truth, wrong, groups) == (1.0, 1.0)
-    assert pr.lead_interval(truth, wrong, wrong, groups) == (0.0, 0.0)
+def test_lead_intervals():
+    truth = np.array(pr.LABELS * 50)
+    wrong = np.array(["neutral", "positive", "negative"] * 50)
+    groups = np.arange(150) // 15
+    assert (pr.lead_intervals(truth, truth, wrong, groups) == 1).all(axis=None)
+    assert (pr.lead_intervals(truth, wrong, wrong, groups) == 0).all(axis=None)
 
 
 def test_full_run_learns_and_saves(tmp_path, monkeypatch):
