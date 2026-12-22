@@ -27,11 +27,10 @@ def test_no_professor_is_in_both_train_and_test():
     raw = make_reviews()
     raw.loc[:9, "professor"] = None
     raw.loc[10, "rating"] = None
-    raw.loc[11, "review_text"] = "No Comments"
     df = pr.prepare(raw)
     train, test = pr.split(df)
 
-    assert len(df) == len(raw) - 2       # no stars, and no real text
+    assert len(df) == len(raw) - 1       # only the review without stars is dropped
     assert df["group"].notna().all()
     assert df.loc[:9, "group"].nunique() == 10       # unknown professors are not lumped together
     assert not set(train["group"]) & set(test["group"])

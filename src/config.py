@@ -17,6 +17,7 @@ MAX_REVIEWS = 50_000          # hard cap on the final dataset
 TOP_UNIVERSITIES = 100        # keep the N universities with the most reviews
 PER_UNIVERSITY_CAP = 500      # at most this many reviews per university
 MIN_TEXT_CHARS = 10           # drop very short comments ("ok", "good")
+PLACEHOLDER_TEXT = "no comments"   # shown by the site when a student wrote nothing
 RANDOM_SEED = 42              # makes the sample reproducible
 
 # --- Column names -----------------------------------------------------------

@@ -2,7 +2,8 @@
 
 What it does, in order:
   1. rename columns to our standard names
-  2. tidy text (strip, collapse whitespace) and drop empty / very short reviews
+  2. tidy text (strip, collapse whitespace) and drop empty, very short
+     and "No Comments" reviews
   3. convert ratings to numbers (1-5) and dates to real dates
   4. drop duplicate reviews
   5. keep the top N universities by review count, at most K reviews each,
@@ -15,7 +16,7 @@ import pandas as pd
 
 from src.config import (
     CLEAN_FILE, COLUMN_ALIASES, MAX_REVIEWS, MIN_TEXT_CHARS, PER_UNIVERSITY_CAP,
-    PROCESSED_DIR, RANDOM_SEED, RAW_FILE, REQUIRED_COLUMNS, TOP_UNIVERSITIES,
+    PLACEHOLDER_TEXT, PROCESSED_DIR, RANDOM_SEED, RAW_FILE, REQUIRED_COLUMNS, TOP_UNIVERSITIES,
 )
 from src.inspect_data import find_columns
 
@@ -43,6 +44,11 @@ def standardize_columns(df: pd.DataFrame) -> pd.DataFrame:
     return out[OUTPUT_COLUMNS]
 
 
+def is_placeholder(texts: pd.Series) -> pd.Series:
+    """True where the review only says "No Comments" (any case, with or without . or !)."""
+    return texts.str.lower().str.strip(" .!") == PLACEHOLDER_TEXT
+
+
 def clean_text_columns(df: pd.DataFrame) -> pd.DataFrame:
     """Strip spaces, collapse repeated whitespace, drop unusable rows."""
     for col in ["university", "state", "department", "professor", "review_text"]:
@@ -56,6 +62,7 @@ def clean_text_columns(df: pd.DataFrame) -> pd.DataFrame:
 
     df = df.dropna(subset=["university", "review_text"])
     df = df[df["review_text"].str.len() >= MIN_TEXT_CHARS]
+    df = df[~is_placeholder(df["review_text"])]
     return df
 
 

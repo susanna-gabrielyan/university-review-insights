@@ -1,6 +1,6 @@
 # University Review Insights
 
-A data science portfolio project: about 20,000 student reviews are cleaned, stored in MySQL, labelled with **sentiment** and **topics** by Hugging Face models, and analysed with SQL.
+A data science portfolio project: about 19,000 student reviews are cleaned, stored in MySQL, labelled with **sentiment** and **topics** by Hugging Face models, and analysed with SQL.
 
 **Stack:** Python, pandas, MySQL 8, Hugging Face Transformers
 
@@ -19,9 +19,9 @@ A data science portfolio project: about 20,000 student reviews are cleaned, stor
 
 ## Key findings
 
-Data: 19,774 cleaned reviews from 555 universities (2000–2018). Sentiment: 59% positive, 29% negative, 11% neutral.
+Data: 18,820 cleaned reviews from 554 universities (2000–2018). Sentiment: 62% positive, 31% negative, 7% neutral.
 
-**1. Harder courses get far fewer positive reviews.** This is the strongest pattern in the data: 77% of reviews are positive when students rate a course easy (difficulty 1), but only 20% when they rate it hardest (difficulty 5). Average stars fall from 4.29 to 2.14.
+**1. Harder courses get far fewer positive reviews.** This is the strongest pattern in the data: 80% of reviews are positive when students rate a course easy (difficulty 1), but only 21% when they rate it hardest (difficulty 5). Average stars fall from 4.31 to 2.15.
 
 ![Harder courses get far fewer positive reviews](images/difficulty_vs_sentiment.png)
 
@@ -33,14 +33,16 @@ Data: 19,774 cleaned reviews from 555 universities (2000–2018). Sentiment: 59%
 
 ![Share of positive reviews by word](images/words_vs_sentiment.png)
 
-**4. Reviews became more opinionated over time.** Between 2002 and 2018 both the positive and the negative share grew, while neutral reviews became rarer. The average star rating stayed around 3.6 the whole time.
+**4. Sentiment barely changed over the years.** From 2003 to 2018, 58–66% of reviews each year were positive and 28–33% negative. The average star rating stayed between 3.5 and 3.8.
+
+> **A correction:** an earlier version of this project said that reviews became more opinionated over time. That was a data problem. When a student wrote nothing, the site shows "No Comments", and those 954 empty reviews were counted as real ones. They were 28% of the reviews in 2002 and 21% in 2003, but almost none after 2008, which looked like a fading neutral share. Once they were removed, the trend disappeared.
 
 ![Sentiment by year](images/sentiment_by_year.png)
 
 **More results** (all in `sql/analysis.sql`):
-- **The model is checked against the stars:** positive reviews average 4.50 stars, neutral 3.32, negative 1.97. Only 1.2% of reviews have 5 stars but negative text, and reading them ("Man this guy is BORING…") shows the text is negative, so the star rating is the odd one out, not the model.
-- **Departments:** Literature, Film and Physical Education get the most positive reviews; Nursing, Economics, Physics and Computer Science the least (departments with 100+ reviews).
-- **Negative reviews are the longest** (227 characters on average); neutral ones are short (half are under 50 characters).
+- **The model is checked against the stars:** positive reviews average 4.50 stars, neutral 3.35, negative 1.97. Only 1.3% of reviews have 4.5 or 5 stars but negative text, and reading them ("Man this guy is BORING…") shows the text is negative, so the star rating is the odd one out, not the model.
+- **Departments:** Literature, Music and Physical Education get the most positive reviews; Nursing, Economics, Physics and Computer Science the least (departments with 100+ reviews).
+- **Negative reviews are slightly longer** (227 characters on average, against 209 for neutral and 205 for positive).
 
 To reproduce: `python -m src.run_analysis` (saves every answer as CSV in `reports/analysis/`), then `python -m src.make_charts` (saves the charts in `images/`).
 
@@ -59,7 +61,7 @@ Yes, fairly well. A simple model trained on 15,057 of these reviews (TF-IDF word
 - **Predicting the exact stars:** a similar model (ridge regression) is off by 0.69 stars on average, against 1.20 when always guessing the median.
 - **Words that point to each group:** "worst", "horrible" and "avoid" (negative); "but", "sometimes" and "not bad" (neutral); "great", "awesome" and "amazing" (positive).
 
-How the comparison was kept fair: no professor appears in both the training and the test reviews, and settings were chosen using the training reviews only. The own model did have one advantage: it learned from this site's star ratings, while Hugging Face was trained on tweets and never saw a star. 954 reviews that only say "No Comments" were left out, because they contain no opinion to read.
+How the comparison was kept fair: no professor appears in both the training and the test reviews, and settings were chosen using the training reviews only. The own model did have one advantage: it learned from this site's star ratings, while Hugging Face was trained on tweets and never saw a star. Reviews that only say "No Comments" were already removed during cleaning.
 
 To reproduce: `python -m src.predict_rating` (about 3 minutes on a 4-core CPU; no MySQL needed).
 
@@ -132,7 +134,7 @@ Both model scripts accept `--limit 200` for a quick test, and skip reviews that 
 
 ## Cleaning rules
 
-- Trim and collapse whitespace; drop reviews with no text or fewer than 10 characters.
+- Trim and collapse whitespace; drop reviews with no text, fewer than 10 characters, or only "No Comments" (what the site shows when a student wrote nothing).
 - Ratings and difficulty must be 1–5, otherwise they become missing. The per-review "Student star" is preferred over the professor's overall "Star rating".
 - Dates that cannot be parsed become missing; duplicates are removed.
 - If more than 50,000 reviews remain, keep the 100 universities with the most reviews, at most 500 each. The sample used here is smaller, so everything was kept.
@@ -151,7 +153,6 @@ Indexes cover the common questions: reviews per university, university over time
 
 ## Limitations
 
-- 954 of the cleaned reviews only say "No Comments". They are left out of the star rating prediction, but are still counted in the Day 2–5 sentiment, topic and length results.
 - Reviews come from RateMyProfessors, a self-selected sample of students; they describe individual professors and may not represent a whole university.
 - Most universities have few reviews (median about 20), so university comparisons only include universities with at least 30 reviews, and small differences should not be over-read.
 - The topic model is small and fast but imperfect: it tends to over-tag "grading and exams", and very short reviews ("Good professor") often get no strong topic.
