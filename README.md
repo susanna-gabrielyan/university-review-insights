@@ -132,7 +132,7 @@ Both model scripts accept `--limit 200` for a quick test, and skip reviews that 
 
 ## Cleaning rules
 
-- Trim and collapse whitespace; drop reviews with no text or fewer than 10 characters.
+- Trim and collapse whitespace; drop reviews with no text, fewer than 10 characters, or only "No Comments" (what the site shows when a student wrote nothing).
 - Ratings and difficulty must be 1–5, otherwise they become missing. The per-review "Student star" is preferred over the professor's overall "Star rating".
 - Dates that cannot be parsed become missing; duplicates are removed.
 - If more than 50,000 reviews remain, keep the 100 universities with the most reviews, at most 500 each. The sample used here is smaller, so everything was kept.

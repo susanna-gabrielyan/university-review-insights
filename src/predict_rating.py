@@ -28,7 +28,6 @@ from src.config import CLEAN_FILE, RANDOM_SEED, REPORTS_DIR
 
 OUT_DIR = REPORTS_DIR / "rating"
 LABELS = ["negative", "neutral", "positive"]
-PLACEHOLDER = "no comments"     # the site shows this when a student wrote nothing
 N_BOOTSTRAP = 1000
 
 
@@ -39,11 +38,8 @@ def stars_to_label(stars: pd.Series) -> pd.Series:
 
 
 def prepare(df: pd.DataFrame) -> pd.DataFrame:
-    """Reviews with a rating and real text, plus the label and the professor group."""
-    df = df.dropna(subset=["rating", "review_text"])
-    empty = df["review_text"].str.lower().str.strip(" .!") == PLACEHOLDER
-    print(f"Left out {empty.sum():,} reviews that only say 'No Comments'")
-    df = df[~empty].reset_index(drop=True)
+    """Reviews that have a rating, plus the label and the professor group."""
+    df = df.dropna(subset=["rating", "review_text"]).reset_index(drop=True)
     df["label"] = stars_to_label(df["rating"])
     # an unknown professor gets a group of their own
     own_name = pd.Series([f"unknown {i}" for i in df.index], index=df.index)

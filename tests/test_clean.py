@@ -28,6 +28,14 @@ def test_cleaning_rules():
         subset=["university", "professor", "review_date", "review_text"]).any()
 
 
+def test_no_comments_placeholder_is_dropped():
+    raw = pd.DataFrame({
+        "School name": "A U", "Student star": 5,
+        "Comment": ["No Comments", " no comments. ", "No comments on grading, but a great class."],
+    })
+    assert clean(raw)["review_text"].tolist() == ["No comments on grading, but a great class."]
+
+
 def test_small_input_keeps_everything():
     raw = make_fake_raw(n_universities=5)
     out = clean(raw)
